@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111110">
+  <title>Open Chat — AI, your way</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111110;
+      --panel: #171716;
+      --panel-2: #1d1d1b;
+      --panel-3: #242422;
+      --line: #2b2b28;
+      --text: #eeeee9;
+      --muted: #9a9a91;
+      --subtle: #686860;
+      --accent: #d1f278;
+      --accent-ink: #1b2110;
+      --danger: #ff8e83;
+      --radius: 14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 22px 15px 16px;
+      background: #151514;
+      border-right: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 7px;
+      font-weight: 650;
+      letter-spacing: -.03em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--accent-ink);
+      background: var(--accent);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .new-chat, .sidebar-link, .icon-button, .send-button, .suggestion {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .new-chat {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 42px;
+      border: 1px solid #383835;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text);
+      transition: background .15s, border-color .15s;
+    }
+
+    .new-chat:hover, .sidebar-link:hover, .icon-button:hover {
+      background: var(--panel-3);
+    }
+
+    .side-label {
+      margin: 0 8px 8px;
+      color: var(--subtle);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .history {
+      flex: 1;
+      min-height: 60px;
+      overflow: auto;
+    }
+
+    .history-empty {
+      padding: 7px 8px;
+      color: var(--subtle);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 9px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .sidebar-bottom {
+      display: grid;
+      gap: 8px;
+      border-top: 1px solid var(--line);
+      padding-top: 13px;
+    }
+
+    .main {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 66px;
+      padding: 0 28px;
+      border-bottom: 1px solid rgba(255,255,255,.045);
+    }
+
+    .model-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .model-select {
+      max-width: min(390px, 54vw);
+      padding: 9px 33px 9px 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .model-select:hover, .model-select:focus {
+      border-color: var(--line);
+      background: var(--panel);
+    }
+
+    .model-select option {
+      background: #1b1b19;
+      color: var(--text);
+    }
+
+    .model-status {
+      color: var(--subtle);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .icon-button {
+      display: inline-grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .mobile-menu { display: none; }
+
+    .conversation {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: min(780px, 100%);
+      margin: 0 auto;
+      padding: 40px 28px 20px;
+    }
+
+    .welcome {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      padding: 15px 0 40px;
+      text-align: center;
+    }
+
+    .welcome-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      margin-bottom: 23px;
+      border: 1px solid #3b3b35;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #252521, #191918);
+      color: var(--accent);
+      font-size: 22px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 550;
+      letter-spacing: -.055em;
+    }
+
+    .welcome p {
+      max-width: 420px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: min(570px, 100%);
+      margin-top: 27px;
+    }
+
+    .suggestion {
+      min-height: 76px;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #171716;
+      color: var(--muted);
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.5;
+      transition: border-color .15s, background .15s;
+    }
+
+    .suggestion strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 550;
+    }
+
+    .suggestion:hover {
+      border-color: #494943;
+      background: #1c1c1a;
+    }
+
+    .messages {
+      display: grid;
+      gap: 27px;
+      padding: 10px 0 30px;
+    }
+
+    .message {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      animation: appear .18s ease-out;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .avatar {
+      display: grid;
+      width: 29px;
+      height: 29px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--panel-3);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .message.assistant .avatar {
+      background: #2a3020;
+      color: var(--accent);
+    }
+
+    .message-content {
+      overflow-wrap: anywhere;
+      padding-top: 4px;
+      color: #e4e4de;
+      font-size: 14px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+
+    .message.user .message-content { color: #f2f2ed; }
+
+    .message.error .message-content { color: var(--danger); }
+
+    .composer-area {
+      padding: 4px 28px 15px;
+    }
+
+    .composer {
+      width: min(780px, 100%);
+      margin: 0 auto;
+    }
+
+    .composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 12px 12px 11px 16px;
+      border: 1px solid #343430;
+      border-radius: 17px;
+      background: #1b1b19;
+      box-shadow: 0 10px 40px rgba(0,0,0,.12);
+      transition: border-color .15s;
+    }
+
+    .composer-box:focus-within { border-color: #55554b; }
+
+    textarea {
+      width: 100%;
+      min-height: 28px;
+      max-height: 180px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    textarea::placeholder { color: #77776f; }
+
+    .send-button {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      transition: opacity .15s, transform .15s;
+    }
+
+    .send-button:hover { transform: translateY(-1px); }
+    .send-button:disabled { cursor: not-allowed; opacity: .48; }
+
+    .fine-print {
+      margin: 10px 0 0;
+      color: var(--subtle);
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .fine-print button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #aaa99f;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .notice {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 5;
+      max-width: min(420px, calc(100vw - 36px));
+      padding: 13px 16px;
+      border: 1px solid #51463d;
+      border-radius: 12px;
+      background: #28231f;
+      color: #f0dfc8;
+      box-shadow: 0 8px 30px rgba(0,0,0,.3);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0,0,0,.68);
+    }
+
+    .modal {
+      width: min(440px, 100%);
+      padding: 22px;
+      border: 1px solid #353531;
+      border-radius: 16px;
+      background: #191918;
+      box-shadow: 0 20px 70px rgba(0,0,0,.5);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .modal p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .key-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #383834;
+      border-radius: 10px;
+      outline: 0;
+      background: #111110;
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .key-input:focus { border-color: #77776a; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 9px;
+      margin-top: 15px;
+    }
+
+    .modal-actions button {
+      padding: 9px 13px;
+      border: 1px solid #3c3c37;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .modal-actions .primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 650;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 720px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 8;
+        width: min(280px, 85vw);
+        transform: translateX(-105%);
+        transition: transform .2s ease;
+        box-shadow: 15px 0 40px rgba(0,0,0,.2);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu { display: inline-grid; }
+      .topbar { gap: 10px; padding: 0 14px; }
+      .model-wrap { flex: 1; }
+      .model-select { max-width: min(65vw, 340px); }
+      .conversation { padding: 26px 18px 15px; }
+      .composer-area { padding: 4px 14px 12px; }
+      .suggestions { grid-template-columns: 1fr; }
+      .suggestion { min-height: 62px; }
+      .welcome { padding-top: 35px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>Open Chat</span>
+      </div>
+
+      <button class="new-chat" id="newChat" type="button">
+        <span aria-hidden="true">＋</span> New chat
+      </button>
+
+      <div class="history">
+        <p class="side-label">Your chats</p>
+        <div class="history-empty">Your conversation stays in this tab.</div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="sidebar-link" id="keySettings" type="button">
+          <span aria-hidden="true">⌘</span> OpenRouter API key
+        </button>
+        <a class="sidebar-link" href="https://openrouter.ai/models" target="_blank" rel="noreferrer">
+          <span aria-hidden="true">↗</span> Explore models
+        </a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="model-wrap">
+          <button class="icon-button mobile-menu" id="menuButton" type="button" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <select class="model-select" id="modelSelect" aria-label="Choose a model">
+            <option value="">Loading models…</option>
+          </select>
+          <span class="model-status" id="modelStatus"></span>
+        </div>
+        <button class="icon-button" id="clearChat" type="button" aria-label="Clear conversation" title="Clear conversation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <section class="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark" aria-hidden="true">✳</div>
+          <h1>What’s on your mind?</h1>
+          <p>Choose a model and start a conversation. Your OpenRouter key is used only from this browser session.</p>
+          <div class="suggestions">
+            <button class="suggestion" type="button" data-prompt="Explain a tricky idea in a simple way">
+              <strong>Make it make sense</strong>
+              Explain a tricky idea in a simple way
+            </button>
+            <button class="suggestion" type="button" data-prompt="Help me brainstorm an original project idea">
+              <strong>Find a fresh idea</strong>
+              Brainstorm an original project
+            </button>
+            <button class="suggestion" type="button" data-prompt="Help me write a clear, friendly email about…">
+              <strong>Write something</strong>
+              Draft a clear, friendly email
+            </button>
+            <button class="suggestion" type="button" data-prompt="Give me a practical step-by-step plan for…">
+              <strong>Plan the next step</strong>
+              Turn a goal into a practical plan
+            </button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer-area">
+        <form class="composer" id="chatForm">
+          <div class="composer-box">
+            <textarea id="promptInput" rows="1" placeholder="Message Open Chat…" aria-label="Message" required></textarea>
+            <button class="send-button" id="sendButton" type="submit" aria-label="Send message" title="Send message">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <p class="fine-print">
+            AI can make mistakes. Messages go to OpenRouter and your selected model.
+            <button id="privacyInfo" type="button">Privacy &amp; key info</button>
+          </p>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <div class="notice hidden" id="notice" role="status"></div>
+
+  <div class="modal-backdrop hidden" id="keyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal" id="keyForm">
+      <h2 id="modalTitle">Connect to OpenRouter</h2>
+      <p>
+        Enter your own OpenRouter key to send messages. It is kept in memory only
+        and cleared when you reload this page. Never enter a key on a site you do not trust.
+      </p>
+      <input class="key-input" id="apiKeyInput" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" aria-label="OpenRouter API key">
+      <div class="modal-actions">
+        <button id="cancelKey" type="button">Cancel</button>
+        <button class="primary" type="submit">Save for this session</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const API_BASE = "https://openrouter.ai/api/v1";
+      const modelSelect = document.getElementById("modelSelect");
+      const modelStatus = document.getElementById("modelStatus");
+      const messagesEl = document.getElementById("messages");
+      const welcome = document.getElementById("welcome");
+      const form = document.getElementById("chatForm");
+      const input = document.getElementById("promptInput");
+      const sendButton = document.getElementById("sendButton");
+      const keyModal = document.getElementById("keyModal");
+      const keyInput = document.getElementById("apiKeyInput");
+      const notice = document.getElementById("notice");
+
+      let apiKey = "";
+      let busy = false;
+      let noticeTimer;
+      const conversation = [];
+
+      function showNotice(message) {
+        notice.textContent = message;
+        notice.classList.remove("hidden");
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => notice.classList.add("hidden"), 6000);
+      }
+
+      function openKeyModal() {
+        keyInput.value = "";
+        keyModal.classList.remove("hidden");
+        setTimeout(() => keyInput.focus(), 0);
+      }
+
+      function closeKeyModal() {
+        keyModal.classList.add("hidden");
+      }
+
+      function addMessage(role, text, isError = false) {
+        welcome.classList.add("hidden");
+
+        const row = document.createElement("article");
+        row.className = `message ${role}${isError ? " error" : ""}`;
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = role === "user" ? "Y" : "✳";
+
+        const content = document.createElement("div");
+        content.className = "message-content";
+        content.textContent = text;
+
+        row.append(avatar, content);
+        messagesEl.appendChild(row);
+        row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return content;
+      }
+
+      async function loadModels() {
+        modelStatus.textContent = "";
+        modelSelect.innerHTML = '<option value="">Loading models…</option>';
+
+        try {
+          const response = await fetch(`${API_BASE}/models`);
+          if (!response.ok) throw new Error(`Could not load models (HTTP ${response.status}).`);
+
+          const result = await response.json();
+          const models = Array.isArray(result.data) ? result.data : [];
+          models.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+
+          modelSelect.replaceChildren();
+          if (!models.length) throw new Error("OpenRouter did not return any models.");
+
+          for (const model of models) {
+            const option = document.createElement("option");
+            option.value = model.id;
+            option.textContent = model.name ? `${model.name} · ${model.id}` : model.id;
+            modelSelect.appendChild(option);
+          }
+
+          const preferred = models.find(model => model.id === "openai/gpt-4o-mini");
+          if (preferred) modelSelect.value = preferred.id;
+
+          modelStatus.textContent = `${models.length} models`;
+        } catch (error) {
+          modelSelect.innerHTML = '<option value="">Models unavailable</option>';
+          modelStatus.textContent = "Check your connection";
+          showNotice(error.message || "Unable to load OpenRouter models.");
+        }
+      }
+
+      function autoResize() {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+      }
+
+      async function sendMessage(text) {
+        const message = text.trim();
+        if (!message || busy) return;
+
+        if (!apiKey) {
+          openKeyModal();
+          showNotice("Add your OpenRouter key before sending a message.");
+          return;
+        }
+
+        const model = modelSelect.value;
+        if (!model) {
+          showNotice("Choose a model first.");
+          return;
+        }
+
+        addMessage("user", message);
+        conversation.push({ role: "user", content: message });
+        input.value = "";
+        autoResize();
+
+        busy = true;
+        sendButton.disabled = true;
+        const answer = addMessage("assistant", "Thinking…");
+
+        try {
+          const response = await fetch(`${API_BASE}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+              "HTTP-Referer": window.location.href,
+              "X-Title": "Open Chat"
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "You are a helpful, clear, and honest assistant." },
+                ...conversation
+              ]
+            })
+          });
+
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const detail = data?.error?.message || `Request failed (HTTP ${response.status}).`;
+            throw new Error(detail);
+          }
+
+          const reply = data?.choices?.[0]?.message?.content;
+          const textReply = typeof reply === "string"
+            ? reply
+            : Array.isArray(reply)
+              ? reply.map(part => part.text || "").join("")
+              : "";
+
+          if (!textReply) throw new Error("The model returned an empty response.");
+
+          answer.textContent = textReply;
+          conversation.push({ role: "assistant", content: textReply });
+        } catch (error) {
+          answer.textContent = `Unable to get a response: ${error.message}`;
+          answer.parentElement.classList.add("error");
+          // Do not keep a user turn in history after a failed request.
+          conversation.pop();
+        } finally {
+          busy = false;
+          sendButton.disabled = false;
+          input.focus();
+        }
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        sendMessage(input.value);
+      });
+
+      input.addEventListener("input", autoResize);
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          form.requestSubmit();
+        }
+      });
+
+      document.querySelectorAll(".suggestion").forEach(button => {
+        button.addEventListener("click", () => {
+          input.value = button.dataset.prompt || "";
+          autoResize();
+          input.focus();
+        });
+      });
+
+      document.getElementById("newChat").addEventListener("click", () => {
+        conversation.length = 0;
+        messagesEl.replaceChildren();
+        welcome.classList.remove("hidden");
+        document.getElementById("sidebar").classList.remove("open");
+        input.focus();
+      });
+
+      document.getElementById("clearChat").addEventListener("click", () => {
+        conversation.length = 0;
+        messagesEl.replaceChildren();
+        welcome.classList.remove("hidden");
+      });
+
+      document.getElementById("keySettings").addEventListener("click", openKeyModal);
+
+      document.getElementById("privacyInfo").addEventListener("click", () => {
+        showNotice("Your key stays in page memory, but browser requests go directly to OpenRouter. Prompts are sent to OpenRouter and the selected model.");
+      });
+
+      document.getElementById("cancelKey").addEventListener("click", closeKeyModal);
+
+      keyModal.addEventListener("click", event => {
+        if (event.target === keyModal) closeKeyModal();
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeKeyModal();
+      });
+
+      document.getElementById("keyForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const value = keyInput.value.trim();
+        if (!value) {
+          showNotice("Enter an OpenRouter API key.");
+          keyInput.focus();
+          return;
+        }
+        apiKey = value;
+        closeKeyModal();
+        showNotice("Key saved in this tab’s memory. It will be cleared when you reload.");
+        input.focus();
+      });
+
+      document.getElementById("menuButton").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.toggle("open");
+      });
+
+      loadModels();
+    })();
+  </script>
+</body>
+</html>
